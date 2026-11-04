@@ -157,6 +157,16 @@ Yes, you can use 2 column or 3 column containers and you can build forms.
 
 Yes, you can export your data in CSV, Excel, ODS, JSON format. You can also import in pro version.
 
+## Contributing
+
+Ran into a bug, or got an idea that would make Fluent Forms better? We want to hear about it.
+
+- **Found a bug, or want to request a feature?** [Open an issue](https://github.com/fluentform/fluentform/issues/new) here, or drop a note on the [wordpress.org support forum](https://wordpress.org/support/plugin/fluentform/) — whichever's easier for you.
+- **Want to send a fix?** PRs for small, focused fixes are genuinely welcome. If it's a bigger change, open an issue first and tell us what you're thinking — saves you from putting in the work before we've talked it through.
+- A heads-up on how we work: this repo mirrors our internal dev process, so when we pick up your fix we might ship it as a commit on our side rather than clicking "merge" on GitHub. Either way, you'll be credited for it.
+- Want to dig into the code first? [Developer docs](https://developers.fluentforms.com/), [user docs](https://wpmanageninja.com/docs/fluent-form/), and [fluentforms.com](https://fluentforms.com/) are all good starting points.
+- Prefer to just chat with other users? Swing by our [Facebook community](https://www.facebook.com/groups/fluentforms/) or [community.wpmanageninja.com](https://community.wpmanageninja.com/).
+
 ## Changelog
 
 = 6.2.17 (Date: November 02, 2026) =
