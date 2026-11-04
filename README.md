@@ -159,7 +159,7 @@ Yes, you can export your data in CSV, Excel, ODS, JSON format. You can also impo
 
 ## Changelog
 
-= 6.2.17 (Unreleased) =
+= 6.2.17 (Date: November 02, 2026) =
 - Fixes Turnstile sometimes not rendering
 - Fixes Slack and Discord sometimes missing field data on multi-integration submissions
 - Fixes Slack dropping a field answered with "0"
