@@ -159,6 +159,26 @@ Yes, you can export your data in CSV, Excel, ODS, JSON format. You can also impo
 
 ## Changelog
 
+= 6.2.17 (Unreleased) =
+- Fixes Turnstile sometimes not rendering
+- Fixes Slack and Discord sometimes missing field data on multi-integration submissions
+- Fixes Slack dropping a field answered with "0"
+- Improves security of Mailchimp API key validation
+- Fixes form re-import overwriting forms a manager can't access
+- Fixes the dashboard widget showing stats from restricted forms
+- Improves manager-permission security so access stays within their assigned forms
+- Improves form-settings security so only recognized options are saved
+- Improves global-settings security to keep internal data private
+- Improves entry-view security so external images show as a link instead of loading
+- Improves security of file matching during entry cleanup, avoiding unrelated files with similar names
+- Improves email-attachment security so only files from their own entry are used
+- Improves entry-deletion security to protect files still used by other entries
+- Fixes the payment-success email not sending for some free orders
+- Improves Range Slider security so product quantities accept only whole numbers within range
+- Improves subscription security so fixed-amount coupon discounts always add up correctly
+- Improves checkout security so the order total stays accurate if a paid item is removed
+- Improves payment security so an amount rounding to zero can't be accepted
+
 = 6.2.16 (Date: October 15, 2026) =
 - Adds an "Add my past orders" option on the payments page, so customers can claim their earlier guest orders through an emailed link
 - Adds Fluent Forms MCP tools to the WordPress Abilities REST API

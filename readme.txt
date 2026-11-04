@@ -4,7 +4,7 @@ Tags: contact form, wp forms, forms, form builder, custom form
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 6.2.16
+Stable tag: 6.2.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -439,21 +439,40 @@ You can get support from our official support thread at <a href="https://wpmanag
 12. Asset Loading Comparison with Other Plugins
 
 == Changelog ==
+= 6.2.17 (Date: November 02, 2026) =
+- Fixes Turnstile sometimes not rendering
+- Fixes Slack and Discord sometimes missing field data on multi-integration submissions
+- Fixes Slack dropping a field answered with "0"
+- Improves security of Mailchimp API key validation
+- Fixes form re-import overwriting forms a manager can't access
+- Fixes the dashboard widget showing stats from restricted forms
+- Improves manager-permission security so access stays within their assigned forms
+- Improves form-settings security so protected options can't be saved through the generic settings endpoint
+- Improves global-settings security to keep internal data private
+- Improves entry-view security so external images show as a link instead of loading
+- Improves security of file matching during entry cleanup, avoiding unrelated files with similar names
+- Improves email-attachment security so only files from their own entry are used
+- Improves entry-deletion security to protect files still used by other entries
+- Fixes the payment-success email not sending for some free orders
+- Improves Range Slider security so product quantities accept only whole numbers within range
+- Improves subscription security so fixed-amount coupon discounts always add up correctly
+- Improves checkout security so the order total stays accurate if a paid item is removed
+- Improves payment security so an amount rounding to zero can't be accepted
 
 = 6.2.16 (Date: October 16, 2026) =
-- Adds an "Add my past orders" option on the payments page, so customers can claim their earlier guest orders through an emailed link
-- Adds a smart code picker to the Custom HTML field, so you can insert any field's live value and the payment total without typing the code by hand
-- Exposes Fluent Forms' MCP tools on WordPress's Abilities REST API when MCP is enabled
-- Fixes missing email notifications on payment forms without a Payment Method field
-- Fixes the ff_entry shortcode causing a fatal error on pages that use it
-- Fixes entry export including every form field when no fields were selected
-- Fixes field labels failing HTML validation because of a redundant aria-label
-- Fixes AI Form Builder and MCP tools creating the wrong field type for Dropdown and Simple Text fields
-- Restricts ff_entry shortcode values to users who can view entries and to the person who submitted the entry
-- Hardens guest order linking so orders are linked to an account only after the buyer confirms their email
-- Hardens payment validation against invalid amounts, quantities, and checkbox payment values
-- Hardens form permission checks and security for form theme settings in shortcodes and blocks
-- Hardens form import so a User Registration feed can't grant a higher role than the importer has
+- Adds "Add my past orders" to claim guest orders by email
+- Adds a smart code picker to the Custom HTML field
+- Adds MCP tools to the WordPress Abilities REST API
+- Fixes missing emails on payment forms without a Payment Method field
+- Fixes a fatal error in the [ff_entry] shortcode
+- Fixes entry export including all fields when none are selected
+- Fixes a redundant aria-label on field labels
+- Fixes wrong field types for Dropdown and Simple Text from AI and MCP
+- Restricts [ff_entry] to entry viewers and the submitter
+- Links guest orders only after email confirmation
+- Rejects invalid payment amounts, quantities, and checkbox values
+- Tightens permission checks on theme settings in shortcodes and blocks
+- Stops form import from granting a higher user role than the importer has
 
 = 6.2.15 (Date: September 30, 2026) =
 - Adds a Stripe Payment Element option to the inline Stripe field, with Apple Pay and Google Pay

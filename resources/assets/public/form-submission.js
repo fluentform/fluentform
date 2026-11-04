@@ -1138,6 +1138,50 @@ jQuery(document).ready(function () {
                     return el.length ? el : $("[name='" + name + "[]']", $theForm);
                 };
 
+                var turnstilePending = null;
+                var invokeTurnstile = function (callback, reset = false) {
+                    if (turnstilePending) {
+                        // Keep an explicit reset when ordinary render events arrive later.
+                        if (reset || !turnstilePending.reset) {
+                            turnstilePending.callback = callback;
+                        }
+                        turnstilePending.reset = turnstilePending.reset || reset;
+                        turnstilePending.check();
+                        return;
+                    }
+
+                    if (typeof window.turnstile?.render === 'function') {
+                        callback();
+                        return;
+                    }
+
+                    var waitingForm = $theForm[0];
+                    var pending = turnstilePending = { callback, reset, delay: 100, timer: null };
+                    var onLoad = function (event) {
+                        if (event.target.tagName === 'SCRIPT') {
+                            pending.check();
+                        }
+                    };
+                    pending.check = function () {
+                        window.clearTimeout(pending.timer);
+                        var connected = waitingForm && waitingForm.isConnected;
+                        var available = typeof window.turnstile?.render === 'function';
+                        if (!connected || available) {
+                            document.removeEventListener('load', onLoad, true);
+                            turnstilePending = null;
+                            if (connected) {
+                                pending.callback();
+                            }
+                            return;
+                        }
+                        // Readiness may follow load by any duration; back off, never drop it.
+                        pending.timer = window.setTimeout(pending.check, pending.delay);
+                        pending.delay = Math.min(pending.delay * 2, 1000);
+                    };
+                    document.addEventListener('load', onLoad, true);
+                    pending.check();
+                };
+
                 var reinitExtras = function () {
                     // reCAPTCHA
                     if ($theForm.find('.ff-el-recaptcha.g-recaptcha').length && window.grecaptcha && typeof window.grecaptcha.ready === 'function') {
@@ -1152,15 +1196,15 @@ jQuery(document).ready(function () {
                     }
 
                     // Turnstile
-                    if ($theForm.find('.ff-el-turnstile.cf-turnstile').length && window.turnstile && typeof window.turnstile.ready === 'function') {
-                        window.turnstile.ready(function () {
+                    if ($theForm.find('.ff-el-turnstile.cf-turnstile').length) {
+                        invokeTurnstile(function () {
                             $theForm.find('.ff-el-turnstile.cf-turnstile').each(function () {
                                 var $el = $(this);
                                 if (!resetCaptcha('cf-turnstile', $el, turnstile.reset)) {
                                     renderCaptcha('cf-turnstile', $el, turnstile.render);
                                 }
                             });
-                        });
+                        }, true);
                     }
 
                     // hCaptcha
@@ -1223,7 +1267,7 @@ jQuery(document).ready(function () {
                     });
 
                     $(document).on('lity:open', function () {
-                        window.turnstile?.remove();
+                        window.turnstile?.remove?.();
                         mayBeRenderCaptchas();
                     });
 
@@ -1253,8 +1297,8 @@ jQuery(document).ready(function () {
                     }
 
                     // Turnstile
-                    if ($theForm.find('.ff-el-turnstile.cf-turnstile').length && window.turnstile && typeof window.turnstile.ready === 'function') {
-                        window.turnstile.ready(function () {
+                    if ($theForm.find('.ff-el-turnstile.cf-turnstile').length) {
+                        invokeTurnstile(function () {
                             $theForm.find('.ff-el-turnstile.cf-turnstile').each(function () {
                                 renderCaptcha('cf-turnstile', $(this), turnstile.render);
                             });
@@ -1285,11 +1329,11 @@ jQuery(document).ready(function () {
                         else if (type === 'cf-turnstile') {
                             let $responseInput = $el.find('input[name="cf-turnstile-response"]');
 
-                            if ($responseInput.length && $responseInput.val()) {
+                            // An empty response is normal while the challenge is pending.
+                            if (widgetId && ($responseInput.length || $el.find('iframe').length)) {
                                 return;
                             }
 
-                            let widgetId = $el.attr(widgetIdAttr);
                             if (widgetId && window.turnstile) {
                                 turnstile.remove(widgetId);
                             }

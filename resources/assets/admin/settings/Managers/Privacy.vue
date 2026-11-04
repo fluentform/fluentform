@@ -41,7 +41,7 @@ export default {
             FluentFormsGlobal.$rest.get(url)
                 .then(response => {
                     this.roles = response.roles;
-                    this.capability = response.capability;
+                    this.capability = Array.isArray(response.capability) ? response.capability : [];
                 })
                 .catch(e => {
 

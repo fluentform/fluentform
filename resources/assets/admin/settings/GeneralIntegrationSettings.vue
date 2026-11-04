@@ -6,6 +6,14 @@
                 <p class="text" v-html="settings.menu_description"></p>
             </card-head>
             <card-body>
+                <div v-if="settings.reconnect_notice && !integration.version" class="el-alert el-alert--info is-light mb-4">
+                    <div class="el-alert__content">
+                        <p class="el-alert__description" v-html="settings.reconnect_notice"></p>
+                        <el-button class="mt-2" size="small" v-loading="saving" @click="save()" type="primary">
+                            {{ $t('Reconnect') }}
+                        </el-button>
+                    </div>
+                </div>
                 <div class="el-alert el-alert--success is-light ff_state_box">
                     <div class="mb-4 ff_icon_btn mx-auto success">
                         <i class="el-icon el-icon-check"></i>
