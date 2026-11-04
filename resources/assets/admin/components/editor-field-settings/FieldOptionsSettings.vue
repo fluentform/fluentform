@@ -314,6 +314,16 @@ export default {
                 unsupportedSettings.push('conditional_logics');
             }
 
+            // The conversational renderer binds autocomplete only on its single-line
+            // input component, so offering the control elsewhere would store a value
+            // that is silently ignored at render.
+            const autocompleteCapable = [
+                'input_text', 'input_email', 'input_url', 'input_password', 'input_number', 'input_name', 'address'
+            ];
+            if (!autocompleteCapable.includes(this.editItem.element)) {
+                unsupportedSettings.push('autocomplete');
+            }
+
             return unsupportedSettings.indexOf(key) === -1;
         },
         isInsideRepeaterContainer(item) {

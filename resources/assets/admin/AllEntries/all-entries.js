@@ -27,7 +27,10 @@ import {
     Dialog,
     Form,
     FormItem,
-    Tooltip
+    Tooltip,
+    Dropdown,
+    DropdownMenu,
+    DropdownItem
 } from 'element-ui';
 
 Vue.use(Loading.directive);
@@ -57,6 +60,9 @@ Vue.use(Dialog);
 Vue.use(Form);
 Vue.use(FormItem);
 Vue.use(Tooltip);
+Vue.use(Dropdown);
+Vue.use(DropdownMenu);
+Vue.use(DropdownItem);
 
 import App from './App.vue';
 import globalSearch from '../global_search';

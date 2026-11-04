@@ -363,11 +363,17 @@
         props: ['form_id', 'inputs', 'has_pro', 'editorShortcodes'],
         watch: {},
         data() {
+            const sourceIntegrationId = parseInt(this.$route.params.integration_id);
+            const isDuplicating = this.$route.query.duplicate === '1' && sourceIntegrationId > 0;
+
             return {
                 loading_app: false,
                 loading_list: false,
                 errors: new Errors(),
-                integration_id: parseInt(this.$route.params.integration_id),
+                integration_id: isDuplicating ? 0 : sourceIntegrationId,
+                source_integration_id: sourceIntegrationId,
+                is_duplicating: isDuplicating,
+                duplicate_prepared: false,
                 integration_name: this.$route.params.integration_name,
                 saving: false,
                 merge_fields: false,
@@ -396,8 +402,11 @@
         methods: {
             loadIntegrationSettings() {
                 this.loading_app = true;
+                const duplicateSettings = this.is_duplicating && this.duplicate_prepared
+                    ? {...this.settings}
+                    : null;
                 let data = {
-                    integration_id: this.integration_id,
+                    integration_id: this.source_integration_id,
                     integration_name: this.integration_name,
                     form_id: this.form_id
                 };
@@ -415,8 +424,15 @@
                 FluentFormsGlobal.$rest.get(url, data)
                     .then(response => {
                         this.settings_fields = response.settings_fields;
-                        this.settings = response.settings;
-                        if (!this.settings.name) {
+                        this.settings = duplicateSettings
+                            ? {...response.settings, ...duplicateSettings}
+                            : response.settings;
+                        if (this.is_duplicating) {
+                            if (!this.duplicate_prepared) {
+                                this.settings.name = '';
+                            }
+                            this.duplicate_prepared = true;
+                        } else if (!this.settings.name) {
                             this.settings.name = response.settings_fields.integration_title + ' Integration Feed' || '';
                         }
                         this.merge_fields = response.merge_fields;
@@ -527,4 +543,3 @@
         }
     }
 </script>
-

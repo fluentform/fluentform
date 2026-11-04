@@ -493,6 +493,17 @@ body.ff_full_screen {
   .form-editor--sidebar {
     margin-top: 52.2px; // Top nav height 52.2px, that is absolute position on top 0
   }
+
+  // Top nav stacks into two rows at these widths (see _responsive.scss min-width: 1281px)
+  @media (min-width: 769px) and (max-width: 1280px) {
+    .form-editor--sidebar {
+      margin-top: 96px;
+    }
+
+    .form-editor--sidebar-content {
+      height: calc(100vh - 100px);
+    }
+  }
 }
 
 .ff_screen_editor {

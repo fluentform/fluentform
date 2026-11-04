@@ -7,6 +7,22 @@
             <section-head-content>
                 <btn-group as="div">
                     <btn-group-item as="div">
+                        <el-tooltip :disabled="!!selectedFormId" placement="top" :content="$t('Select a form to export its entries')">
+                            <el-dropdown @command="handleExport" trigger="click" :disabled="!canExport">
+                                <el-button type="primary" :disabled="!canExport">
+                                    {{ $t('Export') }}
+                                    <i class="el-icon-arrow-down el-icon--right"></i>
+                                </el-button>
+                                <el-dropdown-menu slot="dropdown">
+                                    <el-dropdown-item command="csv">{{ $t('Export as %s', 'CSV') }}</el-dropdown-item>
+                                    <el-dropdown-item command="xlsx">{{ $t('Export as %s', 'Excel (xlsx)') }}</el-dropdown-item>
+                                    <el-dropdown-item command="ods">{{ $t('Export as %s', 'ODS') }}</el-dropdown-item>
+                                    <el-dropdown-item command="json">{{ $t('Export as %s', 'JSON Data') }}</el-dropdown-item>
+                                </el-dropdown-menu>
+                            </el-dropdown>
+                        </el-tooltip>
+                    </btn-group-item>
+                    <btn-group-item as="div">
                         <el-button @click="showImportEntriesModal = true" type="primary" class="el-button">
                             {{ $t('Import Entries') }}
                         </el-button>
@@ -182,7 +198,7 @@ import BtnGroup from '@/admin/components/BtnGroup/BtnGroup.vue';
 import BtnGroupItem from '@/admin/components/BtnGroup/BtnGroupItem.vue';
 import SectionHead from '@/admin/components/SectionHead/SectionHead.vue';
 import SectionHeadContent from '@/admin/components/SectionHead/SectionHeadContent.vue';
-import {scrollTop} from '@/admin/helpers';
+import {scrollTop, submitExportRequest} from '@/admin/helpers';
 import ImportEntriesModal from "@/admin/components/modals/ImportEntriesModal.vue";
 export default {
     name: 'AllEntries',
@@ -258,6 +274,8 @@ export default {
                 return validOptions.includes(stored) ? stored : 'last-month';
             })(),
             showImportEntriesModal: false,
+            exportingEntries: false,
+            appliedFilters: null,
             app: window.fluent_forms_global_var
         }
     },
@@ -284,6 +302,7 @@ export default {
             FluentFormsGlobal.$rest.get(url, data)
                 .then(response => {
                     this.entries = response.data;
+                    this.appliedFilters = data;
                     this.setPaginate(response);
                     this.available_forms = response.available_forms;
                 })
@@ -341,9 +360,39 @@ export default {
             this.radioOption = "";
 			this.filter_date_range = 'all';
             this.fetchEntries();
+        },
+        handleExport(format) {
+            if (!this.canExport) {
+                return;
+            }
+            const applied = this.appliedFilters;
+            let data = {
+                action: 'fluentform-form-entries-export',
+                form_id: applied.form_id,
+                format: format,
+                entry_type: applied.entry_type,
+                search: applied.search,
+                fluent_forms_admin_nonce: window.fluent_forms_global_var.fluent_forms_admin_nonce
+            };
+            if (applied.date_range) {
+                data.date_range = applied.date_range;
+            }
+            this.exportingEntries = true;
+            submitExportRequest(data)
+                .catch(code => {
+                    this.$fail(this.$t(code === 'export_timeout'
+                        ? 'Export timed out. Please try again.'
+                        : 'Export failed. Please try again.'));
+                })
+                .finally(() => {
+                    this.exportingEntries = false;
+                });
         }
     },
     computed: {
+        canExport() {
+            return !!(this.appliedFilters && this.appliedFilters.form_id) && !this.loading && !this.exportingEntries;
+        },
 	    hasEnabledDateFilter() {
 			return !!(this.radioOption ||
 				(Array.isArray(this.filter_date_range) && this.filter_date_range.join(''))

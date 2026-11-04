@@ -69,6 +69,18 @@
                                 <template slot-scope="scope">
                                     <btn-group size="sm">
                                         <btn-group-item>
+                                            <el-tooltip :content="$t('Duplicate integration feed')" placement="top">
+                                                <el-button
+                                                    class="el-button--soft el-button--icon"
+                                                    @click="duplicate(scope.row)"
+                                                    type="primary"
+                                                    icon="ff-icon-copy"
+                                                    :aria-label="$t('Duplicate integration feed')"
+                                                    size="small">
+                                                </el-button>
+                                            </el-tooltip>
+                                        </btn-group-item>
+                                        <btn-group-item>
                                             <el-button
                                                 class="el-button--soft el-button--icon"
                                                 @click="edit(scope.row)"
@@ -204,6 +216,18 @@
                     }
                 });
             },
+            duplicate(integration) {
+                this.$router.push({
+                    name: 'edit_integration',
+                    params: {
+                        integration_id: integration.id,
+                        integration_name: integration.provider
+                    },
+                    query: {
+                        duplicate: '1'
+                    }
+                });
+            },
             handleActive(row) {
                 let data = {
                     form_id: this.form_id,
@@ -294,5 +318,3 @@
         }
     }
 </script>
-
-

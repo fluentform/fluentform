@@ -5,7 +5,7 @@
 **Requires at least:** 4.5  
 **Tested up to:** 7.0
 **Requires PHP:** 7.4  
-**Stable tag:** 6.2.3
+**Stable tag:** 6.2.15
 **License:** GPLv2 or later  
 **License URI:** https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,42 @@ Yes, you can use 2 column or 3 column containers and you can build forms.
 Yes, you can export your data in CSV, Excel, ODS, JSON format. You can also import in pro version.
 
 ## Changelog
+
+= 6.2.15 (Date: September 30, 2026) =
+- Adds a Stripe Payment Element option to the inline Stripe field, with Apple Pay and Google Pay
+- Adds an Autocomplete setting on form fields so browsers can fill in details like name, email, and address
+- Adds a Duplicate option for integration feeds
+- Adds an Export option to the Entries page
+- Adds an optional per-form AI Agents (WebMCP) setting that describes your form to AI-powered browsers, turned off by default
+- Fixes the fluentform_info shortcode output so it is escaped safely
+- Fixes Stripe 3D Secure payments not completing on conversational forms
+- Fixes CleanTalk checking the same submission more than once
+- Fixes the default report date range missing today's entries on sites ahead of UTC
+- Fixes conversational forms that could not be edited after their fields were updated through MCP
+- Hardens input sanitization and permission checks across field settings, blocks, and entries
+
+= 6.2.14 (Date: September 15, 2026) =
+- Improves Stripe payment confirmation when updates arrive after checkout
+- Improves payment retries and checkout confirmation messages
+- Improves subscription trial, installment, and custom amount processing
+- Improves refund and completed payment consistency
+- Refines payment totals for conditional quantities and inventory-controlled items
+- Improves notification delivery for valid zero-value orders
+- Refines manager search and admin data handling
+- Improves form import reliability
+- Improves Save & Resume, entry status, and payment receipt handling
+- Improves compatibility for advanced Date field configuration
+
+= 6.2.13 (Date: August 22, 2026) =
+- Adds minimum and maximum selection limits for checkbox and multi-select fields
+- Improves the Other option (checkable inputs) so a preselected value shows its text input on page load
+- Improves accessibility of the required Other input with proper validation state
+- Fixes the empty Other marker showing in stored entries, email, and PDF output
+- Fixes file type validation so extensions are matched case-insensitively on upload and import
+- Fixes Global Inventory mappings being lost through Bulk Edit and save
+- Fixes target="_blank" being stripped from Confirmation Message links
+- Fixes the captcha notice showing when no captcha type is selected
+- Fixes geolocation falling back to the next provider when the ipinfo token fails
 
 = 6.2.12 (Date: August 10, 2026) =
 - Adds an optional MCP server that lets AI assistants work with your forms, entries, and reports, turned off by default

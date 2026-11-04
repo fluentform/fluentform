@@ -665,6 +665,7 @@
 
 <script type="text/babel">
     import sanitizeHtml from '@/admin/helpers/sanitizeHtml';
+    import { submitExportRequest as postExportRequest } from '@/admin/helpers';
     import Confirm from "@/admin/components/confirmRemove.vue";
     import upgradeUrl from '@/common/upgradeUrl';
     import moment from 'moment';
@@ -1628,75 +1629,15 @@
             },
             submitExportRequest(data) {
                 this.exportingEntries = true;
-
-                const iframeName = `ff-export-${Date.now()}`;
-                const $iframe = jQuery('<iframe>', {
-                    name: iframeName,
-                    style: 'display:none;'
-                });
-                const $form = jQuery('<form>', {
-                    method: 'POST',
-                    action: ajaxurl,
-                    target: iframeName,
-                    style: 'display:none;'
-                });
-                let hasLoadedInitialFrame = false;
-                let cleanupTimer = null;
-
-                const cleanup = () => {
-                    if (cleanupTimer) {
-                        window.clearTimeout(cleanupTimer);
-                        cleanupTimer = null;
-                    }
-
-                    this.exportingEntries = false;
-                    $form.remove();
-                    $iframe.remove();
-                };
-
-                $iframe.on('load', () => {
-                    if (!hasLoadedInitialFrame) {
-                        hasLoadedInitialFrame = true;
-                        return;
-                    }
-
-                    try {
-                        const iframeDocument = $iframe[0].contentDocument || $iframe[0].contentWindow.document;
-                        const responseText = jQuery(iframeDocument.body).text().trim();
-
-                        if (responseText) {
-                            this.$fail(this.$t('Export failed. Please try again.'));
-                        }
-                    } catch (e) {
-                        // Ignore iframe document access errors and fall back to cleanup.
-                    }
-
-                    cleanup();
-                });
-
-                jQuery.param(data)
-                    .split('&')
-                    .forEach(item => {
-                        const [rawName, rawValue = ''] = item.split('=');
-                        const name = decodeURIComponent(rawName.replace(/\+/g, ' '));
-                        const value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
-
-                        $form.append(
-                            jQuery('<input>', {
-                                type: 'hidden',
-                                name,
-                                value
-                            })
-                        );
+                postExportRequest(data)
+                    .catch(code => {
+                        this.$fail(this.$t(code === 'export_timeout'
+                            ? 'Export timed out. Please try again.'
+                            : 'Export failed. Please try again.'));
+                    })
+                    .finally(() => {
+                        this.exportingEntries = false;
                     });
-
-                jQuery('body').append($iframe, $form);
-                $form.trigger('submit');
-
-                cleanupTimer = window.setTimeout(() => {
-                    this.$fail(this.$t('Export timed out. Please try again.'));
-                    cleanup();
-                }, 30000);
             },
             dateFormat(date, format) {
                 if (!format) {

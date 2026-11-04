@@ -620,6 +620,12 @@ export class Payment_handler {
         // Initialize Stripe object
         this.ensureStripeIsInitialized();
 
+        // The Card Element can't show Apple Pay / Google Pay; the Payment Element can
+        if (this.formPaymentConfig.stripe.inlineConfig.enable_payment_element) {
+            this.initStripePaymentElement();
+            return;
+        }
+
         // Now set up the inline form elements with styles
         let customStyles = this.formPaymentConfig.stripe.custom_style.styles;
         const elements = this.stripe.elements();
@@ -666,6 +672,114 @@ export class Payment_handler {
         // get custom inline styles from stripe inline config and update stripe input element styles
         const styles = this.formPaymentConfig.stripe?.inlineConfig?.inline_styles || false;
         this.handleStripeStyleUpdate(styles, customStyles)
+    }
+
+    initStripePaymentElement() {
+        const inlineElementId = this.$form.find('.ff_stripe_card_element').attr('id');
+
+        if (!inlineElementId) {
+            console.log('No Stripe Cart Element Found');
+            return;
+        }
+
+        this.stripeInlineElementId = inlineElementId;
+        this.mountStripePaymentElement();
+
+        this.$form.on('payment_amount_change', () => {
+            this.mountStripePaymentElement();
+        });
+
+        this.$form.on('fluentform_submission_failed', () => {
+            this.toggleStripeInputs(false);
+        });
+
+        this.registerStripePaymentToken(inlineElementId);
+    }
+
+    getStripePaymentElementOptions() {
+        const hasSubscription = this.$form.find('.ff-el-group:not(.ff_excluded) .ff_subscription_item').length > 0;
+        const total = this.totalAmount || 0;
+        const amount = this.formPaymentConfig.stripe.inlineConfig.is_zero_decimal ? Math.round(total) : Math.round(total * 100);
+
+        let mode = 'payment';
+        if (hasSubscription) {
+            mode = 'subscription';
+        } else if (amount <= 0) {
+            // Nothing to charge yet (the items may come later): still collect a card, as the Card Element does
+            mode = 'setup';
+        }
+
+        return {
+            mode: mode,
+            amount: amount,
+            currency: String(this.formPaymentConfig.currency_settings.currency).toLowerCase()
+        };
+    }
+
+    mountStripePaymentElement() {
+        const options = this.getStripePaymentElementOptions();
+
+        const elementsOptions = {
+            mode: options.mode,
+            currency: options.currency
+        };
+        // A setup-mode element has no amount
+        if (options.mode !== 'setup') {
+            elementsOptions.amount = options.amount;
+        }
+
+        // mode, amount and currency are all updatable, and the card already typed in survives it
+        if (this.stripePaymentElement) {
+            this.stripeElements.update(elementsOptions);
+            return;
+        }
+
+        elementsOptions.paymentMethodCreation = 'manual';
+        elementsOptions.paymentMethodTypes = ['card'];
+
+        // Built on the server so the fluentform/stripe_payment_element_options filter can change them per form.
+        // Stripe takes appearance when the Elements instance is made and the rest when the element is created.
+        const { appearance, ...elementOptions } = this.formPaymentConfig.stripe.inlineConfig.payment_element_options || {};
+        if (appearance && Object.keys(appearance).length) {
+            elementsOptions.appearance = appearance;
+        }
+
+        this.stripeElements = this.stripe.elements(elementsOptions);
+
+        this.stripePaymentElement = this.stripeElements.create('payment', elementOptions);
+
+        this.stripePaymentElement.mount('#' + this.stripeInlineElementId);
+
+        this.stripePaymentElement.on('change', () => {
+            this.toggleStripeInlineCardError();
+        });
+    }
+
+    createStripePaymentMethod() {
+        if (!this.formPaymentConfig.stripe.inlineConfig.enable_payment_element) {
+            return this.stripe.createPaymentMethod('card', this.stripeCard);
+        }
+
+        // Nothing is mounted while a one-time total is zero, and the server charges nothing for a zero total
+        if (!this.stripeElements) {
+            return Promise.resolve({});
+        }
+
+        return this.stripeElements.submit().then((result) => {
+            if (result.error) {
+                return result;
+            }
+
+            return this.stripe.createPaymentMethod({ elements: this.stripeElements });
+        }).catch((error) => ({ error }));
+    }
+
+    toggleStripeInputs(disabled) {
+        if (this.stripePaymentElement) {
+            this.stripePaymentElement.update({ readOnly: disabled });
+        } else if (this.stripeCard) {
+            this.stripeCard.update({ disabled: disabled });
+        }
     }
 
     // method for parse string styles to JS Object styles
@@ -776,15 +890,12 @@ export class Payment_handler {
                         .insertAfter(that.$form);
                     that.toggleStripeInlineCardError();
                     var dfd = jQuery.Deferred();
-                    that.stripe.createPaymentMethod(
-                        'card',
-                        that.stripeCard
-                    ).then(result => {
+                    that.createStripePaymentMethod().then(result => {
                         //that.formInstance.hideFormSubmissionProgress($theForm);
                         if (result.error) {
                             that.toggleStripeInlineCardError(result.error);
                         } else {
-                            that.stripeCard.update({ disabled: true });
+                            that.toggleStripeInputs(true);
                             that.formInstance.hideFormSubmissionProgress($theForm);
                             jQuery('<div/>', {
                                 'id': that.formId + '_success',
@@ -792,9 +903,11 @@ export class Payment_handler {
                             })
                                 .html(sanitizeHtml(that.getPaymentMessage('processing_text', 'Processing...')))
                                 .insertAfter(that.$form);
-                            formData.data += '&' + jQuery.param({
-                                '__stripe_payment_method_id': result.paymentMethod.id
-                            });
+                            if (result.paymentMethod) {
+                                formData.data += '&' + jQuery.param({
+                                    '__stripe_payment_method_id': result.paymentMethod.id
+                                });
+                            }
                             dfd.resolve();
                         }
                     });
@@ -811,7 +924,7 @@ export class Payment_handler {
             $errorDiv.text(error.message);
             $errorDiv.closest('.stripe-inline-wrapper').addClass('ff-el-is-error');
             this.formInstance.hideFormSubmissionProgress(this.$form);
-            this.stripeCard.update({ disabled: false });
+            this.toggleStripeInputs(false);
         } else {
             $errorDiv.html('');
             $errorDiv.closest('.stripe-inline-wrapper').removeClass('ff-el-is-error');

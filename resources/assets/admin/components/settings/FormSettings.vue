@@ -638,6 +638,56 @@
                     </card-body>
                 </card>
 
+                <!-- AI Agents (WebMCP) -->
+                <card id="webmcp" v-if="formSettings.webmcp">
+                    <card-head>
+                        <card-head-group>
+                            <h5 class="title">{{ $t('AI Agents (WebMCP)') }}</h5>
+                            <el-tooltip class="item" placement="bottom-start" popper-class="ff_tooltip_wrap">
+                                <div slot="content">
+                                    <p>
+                                        {{ $t('Describes this form to agentic browsers so they can fill it reliably instead of guessing at field names. Adds metadata only — it does not let an agent submit the form on its own.') }}
+                                    </p>
+                                </div>
+                                <i class="ff-icon ff-icon-info-filled text-primary ml-1"></i>
+                            </el-tooltip>
+                        </card-head-group>
+                    </card-head>
+                    <card-body class="el-form--label-top">
+                        <div class="el-form-item ff-form-item">
+                            <el-checkbox v-model="formSettings.webmcp.status">
+                                {{ $t('Expose this form to AI agents') }}
+                            </el-checkbox>
+                        </div>
+                        <template v-if="formSettings.webmcp.status">
+                            <div class="el-form-item ff-form-item">
+                                <label class="el-form-item__label">
+                                    {{ $t('Tool Name') }}
+                                </label>
+                                <div class="el-form-item__content">
+                                    <el-input
+                                        :placeholder="$t('Defaults to the form title')"
+                                        v-model="formSettings.webmcp.tool_name"
+                                    />
+                                </div>
+                            </div>
+                            <div class="el-form-item ff-form-item">
+                                <label class="el-form-item__label">
+                                    {{ $t('Tool Description') }}
+                                </label>
+                                <div class="el-form-item__content">
+                                    <el-input
+                                        type="textarea"
+                                        :rows="2"
+                                        :placeholder="$t('What this form does, in one sentence')"
+                                        v-model="formSettings.webmcp.tool_description"
+                                    />
+                                </div>
+                            </div>
+                        </template>
+                    </card-body>
+                </card>
+
                 <!-- Other -->
                 <card id="other">
                     <card-head>
@@ -940,6 +990,11 @@
                         helpMessagePlacement: 'with_label',
                         errorMessagePlacement: 'inline',
                         cssClassName: ''
+                    },
+                    webmcp: {
+                        status: false,
+                        tool_name: '',
+                        tool_description: ''
                     }
                 }
             },
@@ -975,6 +1030,13 @@
                                     enabled: false,
                                     showLabel: false,
                                     showCount: false
+                                }
+                            }
+                            if (!settings.webmcp) {
+                                settings.webmcp = {
+                                    status: false,
+                                    tool_name: '',
+                                    tool_description: ''
                                 }
                             }
                             this.formSettings = settings;

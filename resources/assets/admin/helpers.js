@@ -225,3 +225,82 @@ export function _$t(string, ...args) {
 
     return string;
 }
+
+export function submitExportRequest(data) {
+    return new Promise((resolve, reject) => {
+        const token = `${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
+        const cookieName = `ff_export_${token}`;
+        const iframeName = `ff-export-${token}`;
+        const $iframe = jQuery('<iframe>', { name: iframeName, style: 'display:none;' });
+        const $form = jQuery('<form>', {
+            method: 'POST',
+            action: window.ajaxurl,
+            target: iframeName,
+            style: 'display:none;'
+        });
+
+        let hasLoadedInitialFrame = false;
+        let settled = false;
+        let timer = null;
+        let poller = null;
+
+        const removeElements = () => {
+            $form.remove();
+            $iframe.remove();
+        };
+
+        const settle = (error) => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            window.clearTimeout(timer);
+            window.clearInterval(poller);
+            error ? reject(error) : resolve();
+        };
+
+        // A file download never fires the iframe load event, so the server flags its start with a cookie.
+        poller = window.setInterval(() => {
+            if (document.cookie.split('; ').some(item => item.indexOf(cookieName + '=') === 0)) {
+                document.cookie = `${cookieName}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+                settle();
+                window.setTimeout(removeElements, 60000);
+            }
+        }, 500);
+
+        $iframe.on('load', () => {
+            if (!hasLoadedInitialFrame) {
+                hasLoadedInitialFrame = true;
+                return;
+            }
+
+            let failed = false;
+            try {
+                const doc = $iframe[0].contentDocument || $iframe[0].contentWindow.document;
+                failed = !!jQuery(doc.body).text().trim();
+            } catch (e) {
+                // Cross-frame access can throw; fall through to cleanup.
+            }
+
+            removeElements();
+            settle(failed ? 'export_failed' : null);
+        });
+
+        jQuery.param({ ...data, download_token: token })
+            .split('&')
+            .forEach(item => {
+                const [rawName, rawValue = ''] = item.split('=');
+                const name = decodeURIComponent(rawName.replace(/\+/g, ' '));
+                const value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
+                $form.append(jQuery('<input>', { type: 'hidden', name, value }));
+            });
+
+        jQuery('body').append($iframe, $form);
+        $form.trigger('submit');
+
+        timer = window.setTimeout(() => {
+            removeElements();
+            settle('export_timeout');
+        }, 30000);
+    });
+}
