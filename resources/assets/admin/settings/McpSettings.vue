@@ -4,8 +4,15 @@
             <div class="ff_card_head">
                 <h5 class="title">{{ $t('MCP for AI Agents') }}</h5>
                 <p class="text">
-                    {{ $t('Let AI assistants (Claude, Cursor, Codex, and other MCP clients) securely read your forms and entries and run operator tasks through the Model Context Protocol. Ships off; enable it, then connect with a WordPress application password. Every request runs as the WordPress user whose application password is used, with exactly that user\'s FluentForm access and form scope — an agent can never reach a form its user cannot. Tools that change data require a preview-then-confirm step before they write.') }}
+                    {{ $t('Let AI assistants — Claude, Cursor, Codex, and other MCP clients — securely read your forms and entries and run tasks through the Model Context Protocol.') }}
                 </p>
+                <ul class="ff_mcp_points">
+                    <li>{{ $t('Ships off — enable it below.') }}</li>
+                    <li>{{ $t('Works through WordPress\'s Abilities REST API (/wp-abilities/v1). Install the free FluentHub plugin only to connect MCP clients like Claude or Cursor.') }}</li>
+                    <li>{{ $t('Connect with a WordPress application password.') }}</li>
+                    <li>{{ $t('Every request is scoped to the connecting user\'s own Fluent Forms access — an agent can never reach a form its user cannot.') }}</li>
+                    <li>{{ $t('Tools that change data require a preview-then-confirm step before they write.') }}</li>
+                </ul>
             </div>
 
             <div class="ff_card_body">
@@ -65,7 +72,7 @@
                     </template>
                     <template v-else>
                         <p class="ff_mcp_adapter_text">
-                            {{ $t('Fluent Forms ships AI agent tools, but they only become available once FluentHub is installed and active.') }}
+                            {{ $t('These tools already work through WordPress\'s Abilities REST API. Install and activate the free FluentHub plugin to also connect MCP clients like Claude, Cursor, and Codex.') }}
                         </p>
                         <div class="ff_mcp_adapter_actions">
                             <el-button

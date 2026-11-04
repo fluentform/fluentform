@@ -56,12 +56,15 @@
         &#{$el-prefix}-is-required {
           &.asterisk-left label:before {
             content: "* ";
+            // Decorative: aria-required announces it; browsers without alt-text support keep the line above.
+            content: "* " / "";
             color: $danger;
             margin-right: 3px;
           }
 
           &.asterisk-right label:after {
             content: " *";
+            content: " *" / "";
             color: $danger;
             margin-left: 3px;
           }

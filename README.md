@@ -159,6 +159,20 @@ Yes, you can export your data in CSV, Excel, ODS, JSON format. You can also impo
 
 ## Changelog
 
+= 6.2.16 (Date: October 15, 2026) =
+- Adds an "Add my past orders" option on the payments page, so customers can claim their earlier guest orders through an emailed link
+- Adds Fluent Forms MCP tools to the WordPress Abilities REST API
+- Fixes email notifications not being sent for payment forms without a Payment Method field
+- Fixes the ff_entry shortcode causing a fatal error on pages that use it
+- Fixes entry export including every form field when no fields were selected
+- Fixes field labels failing HTML validation because of a redundant aria-label
+- Fixes AI Form Builder and MCP tools creating the wrong field type for Dropdown and Simple Text fields
+- Restricts ff_entry shortcode values to users who can view entries and to the person who submitted the entry
+- Hardens guest order linking so orders are linked to an account only after the buyer confirms their email
+- Hardens payment validation against invalid amounts, quantities, and checkbox payment values
+- Hardens form permission checks and security for form theme settings in shortcodes and blocks
+- Hardens form import so a User Registration feed can't grant a higher role than the importer has
+
 = 6.2.15 (Date: September 30, 2026) =
 - Adds a Stripe Payment Element option to the inline Stripe field, with Apple Pay and Google Pay
 - Adds an Autocomplete setting on form fields so browsers can fill in details like name, email, and address

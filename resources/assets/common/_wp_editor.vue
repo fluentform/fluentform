@@ -47,6 +47,16 @@
                 default() {
                     return 250;
                 }
+            },
+            // Opt-in only: existing callers get the unchanged insertContent() path. WP core hides
+            // TinyMCE (not destroys it) while its own "Code" tab is active, so insertContent() lands
+            // in the hidden buffer and is discarded on the next Code->Visual sync. Callers that turn
+            // this on get the insert routed to whichever pane the user is actually looking at.
+            guardCodeView: {
+                type: Boolean,
+                default() {
+                    return false;
+                }
             }
         },
         data() {
@@ -111,13 +121,44 @@
 
             handleCommand(command) {
                 const sanitizedCommand = this.customSanitize(command);
-                if(this.hasWpEditor) {
+                if (this.hasWpEditor && this.guardCodeView && this.isCodeViewActive()) {
+                    this.insertIntoCodeView(sanitizedCommand);
+                } else if (this.hasWpEditor) {
                     tinymce.activeEditor.insertContent(sanitizedCommand);
                 } else {
                     var part1 = this.plain_content.slice(0, this.cursorPos);
                     var part2 = this.plain_content.slice(this.cursorPos, this.plain_content.length);
                     this.plain_content = part1 + sanitizedCommand + part2;
                     this.cursorPos += sanitizedCommand.length;
+                }
+            },
+            // WP core toggles this class on the wrap when its own Visual/Code tabs switch.
+            isCodeViewActive() {
+                return jQuery('#wp-' + this.editor_id + '-wrap').hasClass('html-active');
+            },
+            // Insert where the user is actually looking (the raw HTML textarea), then push the
+            // same content into the hidden TinyMCE buffer so a later switch back to Visual doesn't
+            // discard the insert.
+            insertIntoCodeView(sanitizedCommand) {
+                const el = document.getElementById(this.editor_id);
+                if (!el) {
+                    tinymce.activeEditor.insertContent(sanitizedCommand);
+                    return;
+                }
+                const start = el.selectionStart != null ? el.selectionStart : el.value.length;
+                const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+                const newValue = el.value.slice(0, start) + sanitizedCommand + el.value.slice(end);
+
+                el.value = newValue;
+                el.focus();
+                el.selectionStart = el.selectionEnd = start + sanitizedCommand.length;
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+
+                if (window.tinymce) {
+                    const instance = tinymce.get(this.editor_id);
+                    if (instance) {
+                        instance.setContent(this.customSanitize(newValue));
+                    }
                 }
             },
             showInsertButtonModal(editor) {

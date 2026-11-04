@@ -6,7 +6,7 @@
                 <i class="tooltip-icon el-icon-info"></i>
             </el-tooltip>
         </div>
-        <wp-editor :height="180" v-model="model" />
+        <wp-editor :height="180" :editorShortcodes="editorShortcodes" :guardCodeView="true" v-model="model" />
         <template v-if="listItem.hide_extra != 'yes'">
             <template v-if="has_payment">
                 <p>{{ $t('You can use smart code for payment specific dynamic data:') }}</p>
@@ -28,9 +28,11 @@
 
 <script type="text/babel">
     import WpEditor from '../../../../common/_wp_editor';
+    import each from 'lodash/each';
+
     export default {
         name: 'inputHTML',
-        props: ['listItem', 'value'],
+        props: ['listItem', 'value', 'form_items', 'editItem'],
         components: {
             WpEditor
         },
@@ -39,10 +41,51 @@
                 this.$emit('input', this.model);
             }
         },
+        computed: {
+            editorShortcodes() {
+                let groups = [];
+
+                if (this.has_payment) {
+                    groups.push({
+                        title: this.$t('Payment'),
+                        shortcodes: {
+                            '{payment_total}': this.$t('Payment total'),
+                            '{dynamic.payment_summary}': this.$t('Payment summary')
+                        }
+                    });
+                }
+
+                let fieldCodes = {};
+                this.collectDynamicFields(this.form_items, fieldCodes);
+                if (Object.keys(fieldCodes).length) {
+                    groups.push({
+                        title: this.$t('Field value'),
+                        shortcodes: fieldCodes
+                    });
+                }
+
+                return groups;
+            }
+        },
         data() {
             return {
                 model: this.value,
                 has_payment: window.FluentFormApp.form.has_payment == '1' || window.FluentFormApp.form.has_payment == 1
+            }
+        },
+        methods: {
+            collectDynamicFields(items, out) {
+                each(items, (item) => {
+                    if (item.element === 'container') {
+                        each(item.columns, (column) => this.collectDynamicFields(column.fields, out));
+                        return;
+                    }
+                    let name = item.attributes && item.attributes.name;
+                    if (!name || (this.editItem && this.editItem.attributes && this.editItem.attributes.name === name)) {
+                        return;
+                    }
+                    out['{dynamic.' + name + '}'] = (item.settings && (item.settings.label || item.settings.admin_field_label)) || name;
+                });
             }
         }
     }

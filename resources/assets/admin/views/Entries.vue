@@ -1586,6 +1586,11 @@
                     return;
                 }
 
+                if (!this.fieldsToExport.length && !this.shortcodesToExport.length && !this.exportWithNotes) {
+                    this.$fail(this.$t('Select at least one field to export.'));
+                    return;
+                }
+
                 this.input_selection_visibility  = false;
 
                 let selectedShortcodes = [];
@@ -1611,6 +1616,7 @@
                     search: this.search_string,
                     payment_statuses: this.selectedPaymentStatuses,
                     fields_to_export: JSON.stringify(this.fieldsToExport),
+                    fields_to_export_defined: 'yes',
                     shortcodes_to_export: selectedShortcodes,
                     shortcodes_to_export_defined: 'yes',
 	                fluent_forms_admin_nonce: window.fluent_forms_global_var.fluent_forms_admin_nonce
