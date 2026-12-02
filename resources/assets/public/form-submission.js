@@ -417,6 +417,54 @@ jQuery(document).ready(function () {
                     }
                 };
 
+                /**
+                 * `nextAction` handlers that send the visitor away to finish offsite
+                 * after the entry is saved, e.g. Stripe hosted checkout.
+                 */
+                const OFFSITE_REDIRECT_ACTIONS = ['stripeRedirectToCheckout', 'normalRedirect'];
+
+                /**
+                 * Dispatch the public `fluentform_form_submitted` DOM event.
+                 *
+                 * A native CustomEvent with its own name, so jQuery handlers bound to the
+                 * older `fluentform_submission_success` event are not called twice.
+                 *
+                 * Target: the <form> element. It bubbles, so a single listener on
+                 * `document` receives it for every form on the page.
+                 *
+                 * detail.formId     {number}      The form's ID. Stable across page loads and versions.
+                 * detail.instanceId {string}      Tells copies apart when one form is on a page twice.
+                 * detail.entryId    {number|null} The saved entry's ID.
+                 * detail.response   {object}      The raw AJAX response.
+                 *
+                 * Dispatched once the entry is saved and before the form is reset or hidden.
+                 * Not dispatched on validation errors, or when the server flags the
+                 * submission as spam (`skip_success_event`).
+                 */
+                var dispatchSubmissionSuccessEvent = function ($theForm, res) {
+                    const formEl = $theForm[0];
+                    const data = (res && res.data) || {};
+
+                    if (!formEl || data.skip_success_event) {
+                        return;
+                    }
+
+                    let entryId = data.insert_id;
+                    if (!entryId && data.result && typeof data.result === 'object') {
+                        entryId = data.result.insert_id;
+                    }
+
+                    formEl.dispatchEvent(new CustomEvent('fluentform_form_submitted', {
+                        bubbles: true,
+                        detail: {
+                            formId: parseInt(form.id, 10),
+                            instanceId: $theForm.attr('data-form_instance') || '',
+                            entryId: entryId ? parseInt(entryId, 10) : null,
+                            response: res
+                        }
+                    }));
+                };
+
                 var sendData = function ($theForm, formData) {
                     function addParameterToURL(param) {
                         let _url = fluentFormVars.ajaxUrl;
@@ -451,6 +499,14 @@ jQuery(document).ready(function () {
                             }
 
                             if (res.data.nextAction) {
+                                // The entry is already saved when the visitor leaves for an offsite
+                                // checkout, and no success response comes back to this page after it.
+                                // Inline flows (e.g. Stripe SCA) are excluded: they come back through
+                                // sendData() and dispatch on the final success response.
+                                if (OFFSITE_REDIRECT_ACTIONS.indexOf(res.data.actionName) !== -1) {
+                                    dispatchSubmissionSuccessEvent($theForm, res);
+                                }
+
                                 $theForm.trigger('fluentform_next_action_' + res.data.nextAction, {
                                     form: $theForm,
                                     response: res
@@ -458,6 +514,12 @@ jQuery(document).ready(function () {
                                 return;
                             }
 
+                            // Public, documented event. Dispatched before the form is reset or
+                            // hidden, so listeners can still read the submitted values.
+                            dispatchSubmissionSuccessEvent($theForm, res);
+
+                            // @deprecated Older events, kept for backwards compatibility.
+                            // New code should listen to the native `fluentform_form_submitted` event.
                             $theForm.triggerHandler('fluentform_submission_success', {
                                 form: $theForm,
                                 config: form,

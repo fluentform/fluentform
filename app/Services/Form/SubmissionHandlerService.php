@@ -46,11 +46,41 @@ class SubmissionHandlerService
         $this->prepareHandler($formId, $formDataRaw);
         $insertData = $this->handleValidation();
         if ($returnData = $this->isSpamAndSkipProcessing($insertData)) {
-            return $returnData;
+            return $this->maybeSkipSuccessEvent($returnData, true);
         }
+
+        $isSpam = 'spam' === Arr::get($insertData, 'status');
+
         $insertId = $this->insertSubmission($insertData, $formDataRaw, $formId);
 
-        return $this->processSubmissionData($insertId, $this->formData, $this->form);
+        $returnData = $this->processSubmissionData($insertId, $this->formData, $this->form);
+
+        return $this->maybeSkipSuccessEvent($returnData, $isSpam);
+    }
+
+    /**
+     * Tell the browser not to dispatch the public `fluentform_submission_success`
+     * DOM event for this response, for example when the entry was flagged as spam.
+     * Analytics and conversion tracking tools listen to that event, so spam must
+     * not count as a successful submission even when the entry is stored.
+     *
+     * @param array $returnData
+     * @param bool  $isSpam
+     * @return array
+     */
+    protected function maybeSkipSuccessEvent($returnData, $isSpam)
+    {
+        if (!is_array($returnData)) {
+            return $returnData;
+        }
+
+        $skip = apply_filters('fluentform/skip_submission_success_event', (bool) $isSpam, $returnData, $this->form);
+
+        if ($skip) {
+            $returnData['skip_success_event'] = true;
+        }
+
+        return $returnData;
     }
 
     /**
